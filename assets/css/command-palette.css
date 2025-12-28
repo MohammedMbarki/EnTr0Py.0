@@ -1,0 +1,209 @@
+/* === LE TERMINAL - FLAT DESIGN 2D === */
+.mega-palette-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 99999;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 15vh;
+}
+
+.mega-palette-overlay.active {
+    display: flex;
+}
+
+.mega-palette {
+    width: 600px;
+    max-width: 90%;
+    background: #0a0a0a;
+    border: 1px solid #333333;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* Search Bar */
+.mega-search {
+    position: relative;
+    border-bottom: 1px solid #222222;
+    background: #0f0f0f;
+}
+
+.mega-search i {
+    position: absolute;
+    left: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #666666;
+    font-size: 1rem;
+}
+
+.mega-search input {
+    width: 100%;
+    padding: 1rem 4rem 1rem 4rem;
+    background: transparent;
+    border: none;
+    font-size: 0.9375rem;
+    color: #e0e0e0;
+    font-weight: 400;
+    margin: 0;
+}
+
+.mega-search input::placeholder {
+    color: #555555;
+}
+
+.mega-search input:focus {
+    outline: none;
+}
+
+.mega-close {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: 1px solid #333333;
+    background: #1a1a1a;
+    color: #666666;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mega-close:hover {
+    background: #222222;
+    color: #aaaaaa;
+    border-color: #444444;
+}
+
+/* Results Container */
+.mega-results {
+    max-height: 450px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Scrollbar Simple */
+.mega-results::-webkit-scrollbar {
+    width: 4px;
+}
+
+.mega-results::-webkit-scrollbar-track {
+    background: #0f0f0f;
+}
+
+.mega-results::-webkit-scrollbar-thumb {
+    background: #333333;
+}
+
+.mega-results::-webkit-scrollbar-thumb:hover {
+    background: #444444;
+}
+
+/* Section Titles */
+.mega-section-title {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #666666;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 1rem 1.5rem 0.5rem;
+    margin: 0;
+    border-top: 1px solid #1a1a1a;
+}
+
+.mega-section-title:first-child {
+    border-top: none;
+    padding-top: 0.75rem;
+}
+
+/* Items - Flat Design */
+.mega-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.875rem 1.5rem;
+    margin: 0;
+    cursor: pointer;
+    transition: background 0.1s;
+    border: none;
+}
+
+.mega-item:hover {
+    background: #1a1a1a;
+}
+
+.mega-item.selected {
+    background: #222222;
+    border-left: 2px solid #666666;
+}
+
+/* Icons - Simple */
+.mega-icon {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #666666;
+    font-size: 0.875rem;
+    flex-shrink: 0;
+}
+
+.mega-item:hover .mega-icon,
+.mega-item.selected .mega-icon {
+    color: #aaaaaa;
+}
+
+/* Content */
+.mega-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.mega-title {
+    font-weight: 500;
+    font-size: 0.875rem;
+    margin-bottom: 0.125rem;
+    color: #d0d0d0;
+    line-height: 1.4;
+}
+
+.mega-desc {
+    font-size: 0.75rem;
+    color: #666666;
+    line-height: 1.3;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .mega-palette {
+        width: 95%;
+        border-radius: 12px;
+    }
+
+    .mega-search input {
+        font-size: 0.9375rem;
+        padding: 1.125rem 3.5rem 1.125rem 3.5rem;
+    }
+
+    .mega-results {
+        max-height: 350px;
+    }
+
+    .mega-item {
+        padding: 0.75rem 1.25rem;
+    }
+
+    .mega-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 0.9375rem;
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "name": "life-organizer/app",
+    "description": "Life Organizer - Application de gestion personnelle",
+    "type": "project",
+    "require": {
+        "php": ">=7.4",
+        "vlucas/phpdotenv": "^5.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
