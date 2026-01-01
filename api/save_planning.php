@@ -20,8 +20,8 @@ try {
 
     // Insert new planning entries
     $stmt = $pdo->prepare("
-        INSERT INTO weekly_schedule (user_id, day_of_week, start_time, end_time, activity) 
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO weekly_schedule (user_id, day_of_week, start_time, end_time, activity_title, activity_type, color) 
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     ");
 
     foreach ($data as $day => $hours) {
@@ -35,7 +35,9 @@ try {
                 $day,
                 $start_time,
                 $end_time,
-                $activity
+                $activity,
+                'Autre', // default activity type
+                '#6366f1' // default color
             ]);
         }
     }
@@ -44,6 +46,7 @@ try {
 
 } catch (PDOException $e) {
     http_response_code(500);
+    error_log("Planning save error: " . $e->getMessage());
     echo json_encode(['success' => false, 'error' => $e->getMessage()]);
 }
 ?>

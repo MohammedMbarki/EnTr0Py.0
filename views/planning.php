@@ -183,13 +183,13 @@
 
         // Trouver toutes les heures uniques
         const times = new Set();
-        const days = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+        const daysHeader = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
         const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
 
         let html = '';
 
         // Headers
-        days.forEach(day => {
+        daysHeader.forEach(day => {
             html += `<div class="schedule-header">${day}</div>`;
         });
 
@@ -197,7 +197,7 @@
         hours.forEach(hour => {
             html += `<div class="schedule-time">${hour}</div>`;
 
-            ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].forEach(day => {
+            days.forEach(day => {
                 const activity = data[day] && data[day][hour] ? data[day][hour] : null;
 
                 if (activity) {
@@ -205,6 +205,46 @@
                         <div class="schedule-cell">
                             <div class="schedule-activity" style="border-left-color: var(--primary-color); background: rgba(124, 58, 237, 0.2);">
                                 <div style="font-weight: 600; font-size: 0.9rem;">${activity}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `<div class="schedule-cell"></div>`;
+                }
+            });
+        });
+
+        grid.innerHTML = html;
+    }
+
+    function renderSchedule(data) {
+        const grid = document.getElementById('scheduleGrid');
+        const days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+        const dayLabels = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+        const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+
+        let html = '';
+
+        // Headers - First column empty, then days
+        html += '<div class="schedule-header"></div>';
+        dayLabels.forEach(day => {
+            html += `<div class="schedule-header">${day}</div>`;
+        });
+
+        // For each hour, create a row
+        hours.forEach(hour => {
+            // Time column
+            html += `<div class="schedule-time">${hour}</div>`;
+
+            // For each day, create a cell
+            days.forEach(day => {
+                const activity = data[day] && data[day][hour] ? data[day][hour] : null;
+
+                if (activity) {
+                    html += `
+                        <div class="schedule-cell">
+                            <div class="schedule-activity" style="border-left-color: var(--primary-color); background: rgba(124, 58, 237, 0.2);">
+                                <div class="activity-title">${activity}</div>
                             </div>
                         </div>
                     `;
@@ -232,6 +272,7 @@
         .then(res => res.json())
         .then(data => {
             clearTimeout(loadTimeout);
+            console.log('Planning data loaded:', data);
             if (data && Object.keys(data).length > 0) {
                 renderSchedule(data);
             } else {

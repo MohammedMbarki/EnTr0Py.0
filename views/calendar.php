@@ -162,7 +162,7 @@ if (empty($lifeAreas)) {
                     Annuler
                 </button>
                 <button type="submit"
-                    style="flex: 1; padding: 0.875rem; background: linear-gradient(135deg, var(--primary-color), var(--accent-color)); border: none; border-radius: 10px; color: white; cursor: pointer; font-weight: 700; transition: all 0.2s; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);">
+                    style="flex: 1; padding: 0.875rem; background: linear-gradient(135deg, var(--primary-color), var(--accent-color)); border: none; border-radius: 10px; color: black; cursor: pointer; font-weight: 700; transition: all 0.2s; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);">
                     <i class="fas fa-save"></i> Enregistrer
                 </button>
             </div>

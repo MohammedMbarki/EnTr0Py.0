@@ -26,7 +26,7 @@ $gamification->updateStreak(); // Update daily streak
 $page = isset($_GET['page']) ? $_GET['page'] : 'dashboard';
 
 // Allowed pages
-$allowed_pages = ['dashboard', 'tasks', 'calendar', 'planning', 'journal', 'trash', 'focus', 'kanban', 'analytics', 'library', 'profile', 'badges', 'settings', 'eisenhower'];
+$allowed_pages = ['dashboard', 'tasks', 'calendar', 'planning', 'journal', 'trash', 'focus', 'kanban', 'analytics', 'library', 'profile', 'badges', 'settings', 'eisenhower', 'education', 'progress'];
 
 if (!in_array($page, $allowed_pages)) {
     $page = 'dashboard';

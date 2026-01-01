@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'life-organizer/app',
-        'pretty_version' => '1.0.0+no-version-set',
-        'version' => '1.0.0.0',
-        'reference' => null,
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => '607bf3c71014ebd2dde0640cd6b2d94db305aa37',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -20,9 +20,9 @@
             'dev_requirement' => false,
         ),
         'life-organizer/app' => array(
-            'pretty_version' => '1.0.0+no-version-set',
-            'version' => '1.0.0.0',
-            'reference' => null,
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => '607bf3c71014ebd2dde0640cd6b2d94db305aa37',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

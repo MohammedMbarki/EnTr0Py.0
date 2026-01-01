@@ -1,21 +1,36 @@
 </div>
 </main>
 </div>
-<script src="assets/js/app.js?v=9"></script>
-<!-- Scroll progress indicator -->
+
+<!-- Panneau de Personnalisation -->
+<?php include 'includes/customization-panel.php'; ?>
+
+<!-- Global Managers -->
+<script src="assets/js/managers.js?v=1"></script>
+<!-- i18n Translation System -->
+<script src="assets/js/i18n.js?v=1"></script>
+
+<!-- Scripts minimalistes -->
 <script>
-    window.addEventListener('scroll', () => {
-        const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-        const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-        const scrolled = (winScroll / height) * 100;
-        let indicator = document.getElementById('scrollIndicator');
-        if (!indicator) {
-            indicator = document.createElement('div');
-            indicator.id = 'scrollIndicator';
-            indicator.className = 'scroll-indicator';
-            document.body.appendChild(indicator);
+    // Toggle Sidebar
+    function toggleSidebar() {
+        document.body.classList.toggle('sidebar-collapsed');
+        localStorage.setItem('sidebar-collapsed', document.body.classList.contains('sidebar-collapsed'));
+    }
+
+    // Restore sidebar state
+    if (localStorage.getItem('sidebar-collapsed') === 'true') {
+        document.body.classList.add('sidebar-collapsed');
+    }
+
+    // App is dark mode only - no toggle needed
+
+    // Keyboard shortcut: Ctrl+B pour toggle sidebar
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key === 'b') {
+            e.preventDefault();
+            toggleSidebar();
         }
-        indicator.style.width = scrolled + '%';
     });
 </script>
 </body>

@@ -16,14 +16,13 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 try {
     if ($method === 'GET') {
-        // Fetch events for logged in user
+        // Fetch all events (table doesn't have user_id column)
         $stmt = $pdo->prepare("
-            SELECT id, title, start_time as start, end_time as end, description, category 
+            SELECT id, title, start_time as start, end_time as end, description
             FROM events 
-            WHERE user_id = ? 
             ORDER BY start_time
         ");
-        $stmt->execute([$user_id]);
+        $stmt->execute();
         $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Format for FullCalendar
@@ -33,10 +32,8 @@ try {
                 'title' => $event['title'],
                 'start' => $event['start'],
                 'end' => $event['end'],
-                'category' => $event['category'],
                 'extendedProps' => [
-                    'description' => $event['description'],
-                    'category' => $event['category']
+                    'description' => $event['description']
                 ]
             ];
         }, $events);
@@ -53,18 +50,17 @@ try {
             exit;
         }
 
+        // Table events only has: id, title, start_time, end_time, description
         $stmt = $pdo->prepare("
-            INSERT INTO events (user_id, title, start_time, end_time, description, category) 
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO events (title, start_time, end_time, description) 
+            VALUES (?, ?, ?, ?)
         ");
 
         $stmt->execute([
-            $user_id,
             $data['title'],
             $data['start'],
             $data['end'] ?? null,
-            $data['description'] ?? '',
-            $data['category'] ?? null
+            $data['description'] ?? ''
         ]);
 
         $eventId = $pdo->lastInsertId();
@@ -83,14 +79,13 @@ try {
         $stmt = $pdo->prepare("
             UPDATE events 
             SET start_time = ?, end_time = ?
-            WHERE id = ? AND user_id = ?
+            WHERE id = ?
         ");
 
         $stmt->execute([
             $data['start'],
             $data['end'] ?? null,
-            $data['id'],
-            $user_id
+            $data['id']
         ]);
 
         echo json_encode(['success' => true]);
@@ -105,8 +100,8 @@ try {
             exit;
         }
 
-        $stmt = $pdo->prepare("DELETE FROM events WHERE id = ? AND user_id = ?");
-        $stmt->execute([$data['id'], $user_id]);
+        $stmt = $pdo->prepare("DELETE FROM events WHERE id = ?");
+        $stmt->execute([$data['id']]);
 
         echo json_encode(['success' => true]);
     }

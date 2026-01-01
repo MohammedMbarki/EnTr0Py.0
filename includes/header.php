@@ -58,149 +58,143 @@ if (isset($_SESSION['user_id'])) {
         }
     </style>
 
-    <link rel="stylesheet" href="assets/css/style.css?v=11">
-    <link rel="stylesheet" href="assets/css/components.css?v=11">
+    <!-- Thème CSS Polyvalent + Sidebar Premium -->
+    <link rel="stylesheet" href="assets/css/versatile-theme.css?v=3">
+    <link rel="stylesheet" href="assets/css/sidebar-premium.css?v=1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
-<body class="<?= $themeMode === 'light' ? 'light-mode' : '' ?>">
+<body class="dark-mode">
     <div class="app-container">
-        <!-- Mobile Menu Toggle -->
-        <button class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+
+
+
+        <!-- Toggle Button (Fixed Position) -->
+        <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle (Ctrl+B)">
             <i class="fas fa-bars"></i>
         </button>
 
-        <!-- Sidebar Overlay (Mobile) -->
-        <div class="sidebar-overlay" onclick="closeMobileMenu()"></div>
-
-        <!-- Sidebar Navigation (Desktop only) -->
+        <!-- Sidebar minimaliste -->
         <aside class="sidebar" id="sidebar">
-            <!-- Desktop Toggle Button -->
-            <button class="sidebar-toggle-btn" onclick="SidebarManager.toggle()"
-                title="Réduire/Agrandir le menu (Ctrl+B)">
-                <i class="fas fa-chevron-left"></i>
-            </button>
-
-            <div class="sidebar-header">
-                <a href="index.php" class="sidebar-logo" style="padding: 0; display: block; overflow: hidden;">
-                    <img src="assets/images/logo.png" alt="Life Organizer"
-                        style="width: 100%; height: auto; display: block; border-radius: 0; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.2);">
-                </a>
-            </div>
+            <!-- Logo collé en haut -->
+            <a href="index.php" style="display: block; padding: 0; margin: 0;">
+                <img src="assets/images/logo.png" alt="Logo" style="width: 100%; height: auto; display: block;">
+            </a>
 
             <nav class="sidebar-nav">
+                <!-- Essentiel -->
                 <div class="nav-section">
-                    <span class="nav-section-title">PRINCIPAL</span>
-                    <a href="index.php?page=dashboard" title="Dashboard"
+                    <span class="nav-section-title" data-i18n="essential">ESSENTIEL</span>
+                    <a href="index.php?page=dashboard"
                         class="nav-item <?= (!isset($_GET['page']) || $_GET['page'] == 'dashboard') ? 'active' : '' ?>">
                         <i class="fas fa-home"></i>
-                        <span>Dashboard</span>
+                        <span data-i18n="home">Accueil</span>
                     </a>
-                    <a href="index.php?page=tasks" title="Gérer vos tâches et projets"
+                    <a href="index.php?page=tasks"
                         class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'tasks') ? 'active' : '' ?>">
-                        <i class="fas fa-check-circle"></i>
-                        <span>Tâches</span>
+                        <i class="fas fa-check"></i>
+                        <span data-i18n="tasks">Tâches</span>
                         <?php
-                        if (isset($pdo)) {
-                            $pendingStmt = $pdo->query("SELECT COUNT(*) as count FROM tasks WHERE status='pending' AND deleted_at IS NULL");
+                        if (isset($pdo) && isset($_SESSION['user_id'])) {
+                            $pendingStmt = $pdo->prepare("SELECT COUNT(*) as count FROM tasks WHERE status='pending' AND deleted_at IS NULL AND user_id=?");
+                            $pendingStmt->execute([$_SESSION['user_id']]);
                             $pending = $pendingStmt->fetch()['count'];
                             if ($pending > 0)
                                 echo "<span class='badge'>$pending</span>";
                         }
                         ?>
                     </a>
-                    <a href="index.php?page=kanban" title="Vue Kanban de vos tâches"
+                    <a href="index.php?page=planning"
+                        class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'planning') ? 'active' : '' ?>">
+                        <i class="fas fa-calendar"></i>
+                        <span data-i18n="planning">Planning</span>
+                    </a>
+                    <a href="index.php?page=education"
+                        class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'education') ? 'active' : '' ?>">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>Éducation</span>
+                    </a>
+                    <a href="index.php?page=progress"
+                        class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'progress') ? 'active' : '' ?>">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Progression</span>
+                    </a>
+                </div>
+
+                <!-- Outils -->
+                <div class="nav-section">
+                    <span class="nav-section-title" data-i18n="tools">OUTILS</span>
+                    <a href="index.php?page=focus"
+                        class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'focus') ? 'active' : '' ?>">
+                        <i class="fas fa-brain"></i>
+                        <span>Focus</span>
+                    </a>
+                    <a href="index.php?page=kanban"
                         class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'kanban') ? 'active' : '' ?>">
                         <i class="fas fa-columns"></i>
-                        <span>Kanban Board</span>
+                        <span>Kanban</span>
                     </a>
-                    <a href="index.php?page=planning" title="Votre planning hebdomadaire"
-                        class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'planning') ? 'active' : '' ?>">
-                        <i class="fas fa-calendar-week"></i>
-                        <span>Planning</span>
-                    </a>
-                    <a href="index.php?page=calendar" title="Vos événements et rendez-vous"
+                    <a href="index.php?page=calendar"
                         class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'calendar') ? 'active' : '' ?>">
                         <i class="fas fa-calendar-alt"></i>
                         <span>Calendrier</span>
                     </a>
-                    <a href="index.php?page=journal" title="Vos notes et réflexions"
-                        class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'journal') ? 'active' : '' ?>">
-                        <i class="fas fa-book"></i>
-                        <span>Journal</span>
-                    </a>
                 </div>
 
+                <!-- Profil -->
                 <div class="nav-section">
-                    <span class="nav-section-title">PRODUCTIVITÉ</span>
-                    <a href="index.php?page=focus" title="Mode concentration avec Pomodoro"
-                        class="nav-item nav-item-highlight <?= (isset($_GET['page']) && $_GET['page'] == 'focus') ? 'active' : '' ?>">
-                        <i class="fas fa-brain"></i>
-                        <span>Focus Hub</span>
-                        <span class="badge badge-purple">Pomodoro</span>
-                    </a>
-                    <a href="index.php?page=badges" title="Vos réalisations et points d'expérience"
+                    <span class="nav-section-title" data-i18n="profile">PROFIL</span>
+                    <a href="index.php?page=badges"
                         class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'badges') ? 'active' : '' ?>">
                         <i class="fas fa-trophy"></i>
-                        <span>Badges & XP</span>
+                        <span data-i18n="badges">Badges</span>
                     </a>
-                </div>
-
-                <div class="nav-section">
-                    <span class="nav-section-title">SYSTÈME</span>
-                    <a href="index.php?page=settings" title="Personnalisez votre expérience"
+                    <a href="index.php?page=settings"
                         class="nav-item <?= (isset($_GET['page']) && $_GET['page'] == 'settings') ? 'active' : '' ?>">
-                        <i class="fas fa-user-cog"></i>
-                        <span>Mon Profil</span>
+                        <i class="fas fa-cog"></i>
+                        <span data-i18n="settings">Paramètres</span>
                     </a>
-                    <button class="nav-item theme-toggle-btn" onclick="ThemeManager.toggle()"
-                        title="Basculer entre mode clair et sombre">
-                        <i class="fas fa-moon"></i>
-                        <span>Mode Sombre</span>
+                    <button class="nav-item" onclick="toggleLanguage()" id="langToggleBtn"
+                        style="border: 1px solid rgba(99, 102, 241, 0.3); background: rgba(99, 102, 241, 0.1);">
+                        <i class="fas fa-globe"></i>
+                        <span>FR</span>
                     </button>
-                    <a href="logout.php" class="nav-item nav-item-danger" title="Se déconnecter de l'application">
+                    <a href="logout.php" class="nav-item logout-btn">
                         <i class="fas fa-sign-out-alt"></i>
-                        <span>Déconnexion</span>
+                        <span data-i18n="logout">Déconnexion</span>
                     </a>
                 </div>
             </nav>
 
-            <!-- User Profile Footer -->
-            <div style="margin-top: auto; padding-top: 1.5rem; border-top: var(--glass-border);">
-                <?php
-                $userStmt = $pdo->prepare("SELECT username, email, profile_picture, first_name, last_name FROM users WHERE id = ?");
-                $userStmt->execute([$_SESSION['user_id']]);
-                $currentUser = $userStmt->fetch();
-                $userPic = $currentUser['profile_picture'] ?? 'default-avatar.png';
-                $displayName = trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? '')) ?: $currentUser['username'];
-                ?>
-                <a href="index.php?page=settings"
-                    style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 12px; text-decoration: none; transition: all 0.2s; background: rgba(255, 255, 255, 0.03);"
-                    onmouseover="this.style.background='rgba(255, 255, 255, 0.08)'"
-                    onmouseout="this.style.background='rgba(255, 255, 255, 0.03)'">
-                    <div
-                        style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; border: 2px solid var(--primary-color); flex-shrink: 0;">
-                        <?php if (file_exists("uploads/profiles/$userPic")): ?>
-                            <img src="uploads/profiles/<?= htmlspecialchars($userPic) ?>" alt="Profile"
-                                style="width: 100%; height: 100%; object-fit: cover;">
-                        <?php else: ?>
-                            <div
-                                style="width: 100%; height: 100%; background: linear-gradient(135deg, var(--primary-color), var(--accent-color)); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 700; color: white;">
-                                <?= strtoupper(substr($currentUser['username'], 0, 1)) ?>
-                            </div>
-                        <?php endif; ?>
+            <!-- User Profile Section (Bottom) -->
+            <div class="sidebar-profile-bottom">
+                <a href="index.php?page=settings" class="profile-link"
+                    style="display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; text-decoration: none; color: inherit; border-radius: 12px; background: var(--bg-tertiary); transition: all 0.2s;">
+                    <div class="avatar-circle"
+                        style="width: 42px; height: 42px; border-radius: 50%; background: var(--gradient-primary); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: white; flex-shrink: 0; position: relative;">
+                        <?php
+                        $initials = 'U';
+                        if (isset($_SESSION['username'])) {
+                            $names = explode(' ', $_SESSION['username']);
+                            $initials = strtoupper(substr($names[0], 0, 1));
+                            if (count($names) > 1) {
+                                $initials .= strtoupper(substr($names[1], 0, 1));
+                            }
+                        }
+                        echo $initials;
+                        ?>
+                        <div
+                            style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; background: #10b981; border: 2px solid var(--bg-secondary); border-radius: 50%;">
+                        </div>
                     </div>
                     <div style="flex: 1; min-width: 0;">
                         <div
-                            style="font-weight: 600; font-size: 0.9375rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                            <?= htmlspecialchars($displayName) ?>
+                            style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            <?= $_SESSION['username'] ?? 'Utilisateur' ?>
                         </div>
-                        <div
-                            style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                            @<?= htmlspecialchars($currentUser['username']) ?>
-                        </div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Voir mon profil</div>
                     </div>
-                    <i class="fas fa-cog" style="color: var(--text-muted); font-size: 1rem;"></i>
+                    <i class="fas fa-chevron-right" style="color: var(--text-muted); font-size: 12px;"></i>
                 </a>
             </div>
         </aside>

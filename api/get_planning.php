@@ -13,7 +13,7 @@ $user_id = $_SESSION['user_id'];
 
 try {
     $stmt = $pdo->prepare("
-        SELECT day_of_week, start_time, activity 
+        SELECT day_of_week, start_time, activity_title 
         FROM weekly_schedule 
         WHERE user_id = ? 
         ORDER BY start_time
@@ -26,7 +26,7 @@ try {
     foreach ($entries as $entry) {
         $day = $entry['day_of_week'];
         $hour = substr($entry['start_time'], 0, 5); // Get HH:MM
-        $activity = $entry['activity'];
+        $activity = $entry['activity_title'];
 
         if (!isset($planningData[$day])) {
             $planningData[$day] = [];

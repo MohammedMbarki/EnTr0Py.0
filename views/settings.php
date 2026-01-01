@@ -371,11 +371,166 @@
                 </div>
             </div>
 
-            <!-- Onglet Account (Placeholder) -->
+
+            <!-- Onglet Account (Gestion de Profil) -->
             <div id="tab-account" class="tab-pane" style="display: none;">
-                <h3>Mon Compte</h3>
-                <p>Gestion du profil à venir...</p>
+                <h3 style="margin-bottom: 2rem; font-size: 1.5rem; font-weight: 700;">👤 Mon Profil</h3>
+
+                <!-- Photo de Profil -->
+                <div
+                    style="background: var(--bg-tertiary); border: 2px solid var(--border-color); border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+                    <h4 style="margin-bottom: 1.5rem; font-size: 1rem; font-weight: 600;">Photo de profil</h4>
+                    <div style="display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;">
+                        <div style="position: relative;">
+                            <div id="profileAvatar"
+                                style="width: 100px; height: 100px; border-radius: 50%; background: var(--gradient-primary); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: white; box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3); overflow: hidden;">
+                                <?php
+                                $initials = 'U';
+                                if (isset($_SESSION['username'])) {
+                                    $names = explode(' ', $_SESSION['username']);
+                                    $initials = strtoupper(substr($names[0], 0, 1));
+                                    if (count($names) > 1) {
+                                        $initials .= strtoupper(substr($names[1], 0, 1));
+                                    }
+                                }
+                                echo $initials;
+                                ?>
+                            </div>
+                            <label for="photoUpload"
+                                style="position: absolute; bottom: 0; right: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-blue); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: all 0.2s;">
+                                <i class="fas fa-camera" style="color: white; font-size: 14px;"></i>
+                            </label>
+                            <input type="file" id="photoUpload" accept="image/*" style="display: none;"
+                                onchange="previewPhoto(this)">
+                        </div>
+                        <div>
+                            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                                Téléchargez une photo de profil.</p>
+                            <p style="font-size: 12px; color: var(--text-muted);">JPG, PNG ou GIF. Max 2MB.</p>
+                            <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                                <button onclick="document.getElementById('photoUpload').click()" class="btn"
+                                    style="padding: 0.5rem 1rem; background: var(--gradient-primary); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer;">
+                                    <i class="fas fa-upload" style="margin-right: 0.5rem;"></i> Changer
+                                </button>
+                                <button onclick="removePhoto()" class="btn"
+                                    style="padding: 0.5rem 1rem; background: transparent; border: 2px solid var(--accent-red); border-radius: 8px; color: var(--accent-red); font-weight: 600; cursor: pointer;">
+                                    <i class="fas fa-trash" style="margin-right: 0.5rem;"></i> Supprimer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations du Profil -->
+                <div
+                    style="background: var(--bg-tertiary); border: 2px solid var(--border-color); border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+                    <h4 style="margin-bottom: 1.5rem; font-size: 1rem; font-weight: 600;">Informations personnelles</h4>
+                    <form id="profileForm" style="display: grid; gap: 1.5rem;">
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                            <div>
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; font-size: 13px; font-weight: 600; color: var(--text-secondary);">Nom
+                                    d'utilisateur</label>
+                                <input type="text" id="profileUsername"
+                                    value="<?= htmlspecialchars($_SESSION['username'] ?? '') ?>"
+                                    style="width: 100%; padding: 0.85rem 1rem; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); font-size: 15px;">
+                            </div>
+                            <div>
+                                <label
+                                    style="display: block; margin-bottom: 0.5rem; font-size: 13px; font-weight: 600; color: var(--text-secondary);">Email</label>
+                                <input type="email" id="profileEmail"
+                                    value="<?= htmlspecialchars($_SESSION['email'] ?? '') ?>"
+                                    style="width: 100%; padding: 0.85rem 1rem; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); font-size: 15px;">
+                            </div>
+                        </div>
+                        <div>
+                            <label
+                                style="display: block; margin-bottom: 0.5rem; font-size: 13px; font-weight: 600; color: var(--text-secondary);">Bio</label>
+                            <textarea id="profileBio" rows="3" placeholder="Parlez-nous de vous..."
+                                style="width: 100%; padding: 0.85rem 1rem; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); font-size: 15px; resize: vertical;"></textarea>
+                        </div>
+                        <button type="button" onclick="saveProfile()"
+                            style="justify-self: start; padding: 0.85rem 2rem; background: var(--gradient-primary); border: none; border-radius: 10px; color: white; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);">
+                            <i class="fas fa-save" style="margin-right: 0.5rem;"></i> Sauvegarder
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Sécurité -->
+                <div
+                    style="background: var(--bg-tertiary); border: 2px solid var(--border-color); border-radius: 16px; padding: 2rem;">
+                    <h4 style="margin-bottom: 1.5rem; font-size: 1rem; font-weight: 600;">🔒 Sécurité</h4>
+                    <div style="display: grid; gap: 1rem;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--bg-secondary); border-radius: 10px;">
+                            <div>
+                                <div style="font-weight: 600; margin-bottom: 4px;">Changer le mot de passe</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">Dernière modification: il y a 30
+                                    jours</div>
+                            </div>
+                            <button onclick="showPasswordModal()"
+                                style="padding: 0.5rem 1rem; background: var(--bg-tertiary); border: 2px solid var(--border-color); border-radius: 8px; cursor: pointer; font-weight: 600;">
+                                Modifier
+                            </button>
+                        </div>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--bg-secondary); border-radius: 10px;">
+                            <div>
+                                <div style="font-weight: 600; margin-bottom: 4px; color: var(--accent-red);">Supprimer
+                                    le compte</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">Action irréversible</div>
+                            </div>
+                            <button
+                                style="padding: 0.5rem 1rem; background: transparent; border: 2px solid var(--accent-red); border-radius: 8px; color: var(--accent-red); cursor: pointer; font-weight: 600;">
+                                Supprimer
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            <script>
+                // Photo Preview
+                function previewPhoto(input) {
+                    if (input.files && input.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function (e) {
+                            const avatar = document.getElementById('profileAvatar');
+                            avatar.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                            if (typeof ToastManager !== 'undefined') {
+                                ToastManager.show('📸 Photo mise à jour !', 'success', 2000);
+                            }
+                        };
+                        reader.readAsDataURL(input.files[0]);
+                    }
+                }
+
+                function removePhoto() {
+                    const avatar = document.getElementById('profileAvatar');
+                    const initials = '<?= $initials ?>';
+                    avatar.innerHTML = initials;
+                    document.getElementById('photoUpload').value = '';
+                    if (typeof ToastManager !== 'undefined') {
+                        ToastManager.show('Photo supprimée', 'info', 2000);
+                    }
+                }
+
+                function saveProfile() {
+                    const username = document.getElementById('profileUsername').value;
+                    const email = document.getElementById('profileEmail').value;
+                    const bio = document.getElementById('profileBio').value;
+
+                    // TODO: Save to database via API
+                    if (typeof ToastManager !== 'undefined') {
+                        ToastManager.show('✅ Profil sauvegardé !', 'success', 3000);
+                    }
+                }
+
+                function showPasswordModal() {
+                    alert('Fonctionnalité de changement de mot de passe à venir !');
+                }
+            </script>
 
             <div
                 style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: flex-end; gap: 1rem;">

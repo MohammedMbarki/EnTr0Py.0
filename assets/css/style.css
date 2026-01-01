@@ -441,6 +441,14 @@ body::before {
     color: #C084FC;
 }
 
+.badge-gold {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(251, 191, 36, 0.3));
+    color: #FCD34D;
+    font-weight: var(--font-weight-extrabold);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+
 /* Main Content */
 .main-content {
     margin-left: var(--sidebar-width);

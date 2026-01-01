@@ -1,0 +1,485 @@
+<?php
+// Handle form submissions
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['add_task'])) {
+        $title = trim($_POST['title']);
+        $priority = $_POST['priority'] ?? 'moyenne';
+        $category = trim($_POST['category']);
+        $due_date = $_POST['due_date'];
+        $xp_value = $_POST['xp_value'] ?? 25;
+        $estimated_time = $_POST['estimated_time'] ?? 0;
+        $is_milestone = isset($_POST['is_milestone']) ? 1 : 0;
+
+        if (!empty($title)) {
+            $stmt = $pdo->prepare("
+                INSERT INTO tasks (user_id, title, priority, category, due_date, xp_value, estimated_time, is_milestone) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->execute([$_SESSION['user_id'], $title, $priority, $category ?: null, $due_date ?: null, $xp_value, $estimated_time, $is_milestone]);
+            header("Location: index.php?page=tasks&success=task_added");
+            exit;
+        }
+    } elseif (isset($_POST['toggle_task'])) {
+        $id = $_POST['task_id'];
+        $current_status = $_POST['current_status'];
+        $new_status = ($current_status === 'pending') ? 'completed' : 'pending';
+
+        $stmt = $pdo->prepare("UPDATE tasks SET status = ?, current_progress = CASE WHEN ? = 'completed' THEN 100 ELSE current_progress END WHERE id = ?");
+        $stmt->execute([$new_status, $new_status, $id]);
+
+        // Update gamification if completed
+        if ($new_status === 'completed') {
+            $stmt = $pdo->prepare("SELECT xp_value, xp_earned FROM tasks WHERE id = ?");
+            $stmt->execute([$id]);
+            $task = $stmt->fetch();
+
+            $xp_to_add = $task['xp_value'] - $task['xp_earned'];
+            if ($xp_to_add > 0) {
+                $stmt = $pdo->prepare("
+                    UPDATE user_gamification 
+                    SET total_xp = total_xp + ?,
+                        total_tasks_completed = total_tasks_completed + 1,
+                        current_level = FLOOR(1 + SQRT((total_xp + ?) / 100))
+                    WHERE user_id = ?
+                ");
+                $stmt->execute([$xp_to_add, $xp_to_add, $_SESSION['user_id']]);
+
+                $stmt = $pdo->prepare("UPDATE tasks SET xp_earned = xp_value WHERE id = ?");
+                $stmt->execute([$id]);
+            }
+        }
+
+        header("Location: index.php?page=tasks&success=task_updated");
+        exit;
+    } elseif (isset($_POST['delete_task'])) {
+        // Soft delete
+        $id = $_POST['task_id'];
+        $stmt = $pdo->prepare("UPDATE tasks SET deleted_at = NOW() WHERE id = ?");
+        $stmt->execute([$id]);
+        header("Location: index.php?page=tasks&success=task_deleted");
+        exit;
+    }
+}
+
+// Get filter parameters
+$filter_priority = $_GET['priority'] ?? '';
+$filter_category = $_GET['category'] ?? '';
+
+// Fetch tasks
+$sql = "SELECT * FROM tasks WHERE deleted_at IS NULL AND (user_id = ? OR user_id IS NULL)";
+$params = [$_SESSION['user_id']];
+
+if ($filter_priority) {
+    $sql .= " AND priority = ?";
+    $params[] = $filter_priority;
+}
+if ($filter_category) {
+    $sql .= " AND category = ?";
+    $params[] = $filter_category;
+}
+
+$sql .= " ORDER BY is_milestone DESC, status ASC, priority DESC, created_at DESC";
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$tasks = $stmt->fetchAll();
+
+// Get unique categories
+$categoriesStmt = $pdo->query("SELECT DISTINCT category FROM tasks WHERE category IS NOT NULL AND deleted_at IS NULL");
+$categories = $categoriesStmt->fetchAll(PDO::FETCH_COLUMN);
+?>
+
+<div class="header-section mb-4 flex-between">
+    <div>
+        <h1><i class="fas fa-check-circle"></i> Mes Tâches & Progression</h1>
+        <p class="text-muted">Suivez votre progression et gagnez de l'XP !</p>
+    </div>
+    <a href="index.php?page=trash" class="btn btn-sm"
+        style="background: transparent; border: 1px solid var(--glass-border);">
+        <i class="fas fa-trash-restore"></i> Corbeille
+    </a>
+</div>
+
+<!-- Stats Overview -->
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+    <?php
+    $statsStmt = $pdo->prepare("
+        SELECT 
+            COUNT(*) as total_tasks,
+            SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_tasks,
+            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_tasks,
+            AVG(current_progress) as avg_progress,
+            SUM(xp_earned) as total_xp_earned
+        FROM tasks 
+        WHERE deleted_at IS NULL AND user_id = ?
+    ");
+    $statsStmt->execute([$_SESSION['user_id']]);
+    $stats = $statsStmt->fetch();
+    ?>
+    <div class="card"
+        style="background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(99, 102, 241, 0.1)); border-left: 4px solid #7c3aed;">
+        <div style="font-size: 2rem; font-weight: 700; color: #7c3aed;"><?= $stats['total_tasks'] ?? 0 ?></div>
+        <div style="color: var(--text-muted); font-size: 0.9rem;">Tâches Totales</div>
+    </div>
+    <div class="card"
+        style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.1)); border-left: 4px solid #22c55e;">
+        <div style="font-size: 2rem; font-weight: 700; color: #22c55e;"><?= $stats['completed_tasks'] ?? 0 ?></div>
+        <div style="color: var(--text-muted); font-size: 0.9rem;">Complétées</div>
+    </div>
+    <div class="card"
+        style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.1)); border-left: 4px solid #f59e0b;">
+        <div style="font-size: 2rem; font-weight: 700; color: #f59e0b;"><?= $stats['pending_tasks'] ?? 0 ?></div>
+        <div style="color: var(--text-muted); font-size: 0.9rem;">En Cours</div>
+    </div>
+    <div class="card"
+        style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(236, 72, 153, 0.1)); border-left: 4px solid #ec4899;">
+        <div style="font-size: 2rem; font-weight: 700; color: #ec4899;"><?= round($stats['avg_progress'] ?? 0) ?>%</div>
+        <div style="color: var(--text-muted); font-size: 0.9rem;">Progression Moy.</div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <form method="GET" style="display: flex; gap: 1rem; align-items: end; flex-wrap: wrap;">
+        <input type="hidden" name="page" value="tasks">
+
+        <div style="flex: 1; min-width: 200px;">
+            <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Priorité</label>
+            <select name="priority" style="width: 100%;">
+                <option value="">Toutes</option>
+                <option value="basse" <?= $filter_priority === 'basse' ? 'selected' : '' ?>>🟢 Basse</option>
+                <option value="moyenne" <?= $filter_priority === 'moyenne' ? 'selected' : '' ?>>🟡 Moyenne</option>
+                <option value="haute" <?= $filter_priority === 'haute' ? 'selected' : '' ?>>🔴 Haute</option>
+            </select>
+        </div>
+
+        <div style="flex: 1; min-width: 200px;">
+            <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Catégorie</label>
+            <select name="category" style="width: 100%;">
+                <option value="">Toutes</option>
+                <?php foreach ($categories as $cat): ?>
+                    <option value="<?= htmlspecialchars($cat) ?>" <?= $filter_category === $cat ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($cat) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-sm">Filtrer</button>
+        <?php if ($filter_priority || $filter_category): ?>
+            <a href="index.php?page=tasks" class="btn btn-sm"
+                style="background: transparent; border: 1px solid var(--glass-border);">Réinitialiser</a>
+        <?php endif; ?>
+    </form>
+</div>
+
+<div class="grid" style="grid-template-columns: 1fr 2fr; gap: 1.5rem;">
+    <!-- Add Task Form -->
+    <div class="card" style="height: fit-content; position: sticky; top: 1rem;">
+        <h3 style="display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-plus-circle"
+                style="color: var(--primary-color);"></i> Nouvelle Tâche</h3>
+        <form method="POST">
+            <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Titre *</label>
+            <input type="text" name="title" required placeholder="Ex: Finir le projet">
+
+            <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem; margin-top: 1rem;">Priorité</label>
+            <select name="priority">
+                <option value="basse">🟢 Basse (10 XP)</option>
+                <option value="moyenne" selected>🟡 Moyenne (25 XP)</option>
+                <option value="haute">🔴 Haute (50 XP)</option>
+            </select>
+
+            <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem; margin-top: 1rem;">Catégorie</label>
+            <input type="text" name="category" list="categoryList" placeholder="École, Sport, Projet...">
+            <datalist id="categoryList">
+                <?php foreach ($categories as $cat): ?>
+                    <option value="<?= htmlspecialchars($cat) ?>">
+                    <?php endforeach; ?>
+            </datalist>
+
+            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                <div>
+                    <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">XP</label>
+                    <input type="number" name="xp_value" value="25" min="1" step="5">
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem;">Temps (min)</label>
+                    <input type="number" name="estimated_time" value="0" min="0" step="15">
+                </div>
+            </div>
+
+            <label style="display:block; margin-bottom:0.5rem; font-size:0.9rem; margin-top: 1rem;">Date
+                d'échéance</label>
+            <input type="date" name="due_date">
+
+            <label style="display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; cursor: pointer;">
+                <input type="checkbox" name="is_milestone">
+                <span style="font-size: 0.9rem;">⭐ Tâche Importante (Milestone)</span>
+            </label>
+
+            <button type="submit" name="add_task" class="btn"
+                style="width: 100%; margin-top: 1.5rem; background: linear-gradient(135deg, var(--primary-color), var(--accent-color));">
+                <i class="fas fa-plus"></i> Ajouter
+            </button>
+        </form>
+    </div>
+
+    <!-- Task List -->
+    <div class="card" style="max-height: 80vh; overflow-y: auto;">
+        <?php if (empty($tasks)): ?>
+            <div class="text-center" style="padding: 3rem;">
+                <i class="fas fa-clipboard-check fa-3x"
+                    style="color: var(--text-muted); margin-bottom: 1rem; opacity: 0.3;"></i>
+                <p style="color: var(--text-muted);">Aucune tâche à afficher</p>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Créez votre première tâche pour commencer !</p>
+            </div>
+        <?php else: ?>
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <?php
+                $priorityColors = ['Basse' => '#22c55e', 'Moyenne' => '#eab308', 'Haute' => '#ef4444', 'basse' => '#22c55e', 'moyenne' => '#eab308', 'haute' => '#ef4444'];
+                foreach ($tasks as $task):
+                    $borderColor = $task['status'] == 'completed' ? '#22c55e' : ($priorityColors[$task['priority']] ?? '#eab308');
+                    $progress = $task['current_progress'] ?? 0;
+                    $xp_earned = $task['xp_earned'] ?? 0;
+                    $xp_total = $task['xp_value'] ?? 25;
+                    ?>
+                    <div class="task-card"
+                        style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 12px; border-left: 4px solid <?= $borderColor ?>; transition: all 0.3s; position: relative; overflow: hidden;"
+                        onmouseover="this.style.background='rgba(255,255,255,0.06)'; this.style.transform='translateX(4px)'"
+                        onmouseout="this.style.background='rgba(255,255,255,0.03)'; this.style.transform='translateX(0)'">
+
+                        <!-- Progress background -->
+                        <div
+                            style="position: absolute; top: 0; left: 0; height: 100%; width: <?= $progress ?>%; background: linear-gradient(90deg, <?= $borderColor ?>22, transparent); transition: width 0.5s; pointer-events: none;">
+                        </div>
+
+                        <div style="position: relative; z-index: 1;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                <div style="flex: 1; <?= $task['status'] == 'completed' ? 'opacity: 0.6;' : '' ?>">
+                                    <div style="display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem;">
+                                        <?php if ($task['is_milestone']): ?>
+                                            <span style="font-size: 1.25rem;">⭐</span>
+                                        <?php endif; ?>
+                                        <h4
+                                            style="margin: 0; <?= $task['status'] == 'completed' ? 'text-decoration: line-through;' : '' ?>">
+                                            <?= htmlspecialchars($task['title']) ?>
+                                        </h4>
+                                        <?php if ($task['category']): ?>
+                                            <span class="status-badge"
+                                                style="background: rgba(99, 102, 241, 0.2); color: #818cf8; font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+                                                <?= htmlspecialchars($task['category']) ?>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div
+                                        style="display: flex; gap: 1rem; align-items: center; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap;">
+                                        <?php if ($task['due_date']): ?>
+                                            <span><i class="far fa-clock"></i>
+                                                <?= date('d M Y', strtotime($task['due_date'])) ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($task['estimated_time'] > 0): ?>
+                                            <span><i class="fas fa-stopwatch"></i> <?= $task['estimated_time'] ?> min</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                    <!-- XP Badge -->
+                                    <div
+                                        style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(236, 72, 153, 0.2)); padding: 0.5rem 0.75rem; border-radius: 8px; text-align: center; border: 1px solid rgba(245, 158, 11, 0.3);">
+                                        <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">XP
+                                        </div>
+                                        <div style="font-size: 1rem; font-weight: 700; color: #f59e0b;">
+                                            <?= $xp_earned ?>/<?= $xp_total ?></div>
+                                    </div>
+
+                                    <form method="POST" style="display:inline;">
+                                        <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
+                                        <input type="hidden" name="current_status" value="<?= $task['status'] ?>">
+                                        <button type="submit" name="toggle_task" class="btn btn-sm"
+                                            style="background: transparent; border: 1px solid var(--glass-border);">
+                                            <i class="fas <?= $task['status'] == 'pending' ? 'fa-check' : 'fa-undo' ?>"
+                                                style="color: <?= $task['status'] == 'pending' ? '#22c55e' : '#eab308' ?>;"></i>
+                                        </button>
+                                    </form>
+
+                                    <button onclick="openProgressModal(<?= htmlspecialchars(json_encode($task)) ?>)"
+                                        class="btn btn-sm"
+                                        style="background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(99, 102, 241, 0.2)); border: 1px solid rgba(124, 58, 237, 0.3);">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+
+                                    <form method="POST" style="display:inline;">
+                                        <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
+                                        <button type="submit" name="delete_task" class="btn btn-sm"
+                                            style="background: transparent; border: 1px solid var(--glass-border); color: #ef4444;"
+                                            onclick="return confirm('Supprimer cette tâche ?')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div style="margin-top: 1rem;">
+                                <div
+                                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <span style="font-size: 0.8rem; color: var(--text-muted);">Progression</span>
+                                    <span
+                                        style="font-size: 0.9rem; font-weight: 600; color: <?= $borderColor ?>;"><?= $progress ?>%</span>
+                                </div>
+                                <div
+                                    style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden;">
+                                    <div
+                                        style="height: 100%; width: <?= $progress ?>%; background: linear-gradient(90deg, <?= $borderColor ?>, <?= $borderColor ?>88); border-radius: 10px; transition: width 0.5s;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script>
+    function openProgressModal(task) {
+        const content = `
+        <div style="padding: 1rem;">
+            <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-chart-line" style="color: var(--primary-color);"></i>
+                ${task.title}
+            </h3>
+            
+            <!-- Current Progress -->
+            <div style="background: rgba(124, 58, 237, 0.1); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(124, 58, 237, 0.3); margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                    <div>
+                        <div style="font-size: 0.9rem; color: var(--text-muted);">Progression Actuelle</div>
+                        <div style="font-size: 2rem; font-weight: 700; color: var(--primary-color);">${task.current_progress || 0}%</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 0.9rem; color: var(--text-muted);">XP Gagné</div>
+                        <div style="font-size: 2rem; font-weight: 700; color: #f59e0b;">${task.xp_earned || 0}/${task.xp_value}</div>
+                    </div>
+                </div>
+                <div style="height: 12px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden;">
+                    <div style="height: 100%; width: ${task.current_progress || 0}%; background: linear-gradient(90deg, var(--primary-color), #f59e0b); border-radius: 10px;"></div>
+                </div>
+            </div>
+
+            <!-- Update Progress Form -->
+            <form id="progressForm" style="display: flex; flex-direction: column; gap: 1rem;">
+                <div>
+                    <label style="display: block; margin-bottom: 0.75rem; font-weight: 600;">Nouvelle Progression (%)</label>
+                    <input type="range" id="progressSlider" min="0" max="100" value="${task.current_progress || 0}" 
+                        style="width: 100%; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.1); outline: none;"
+                        oninput="document.getElementById('progressValue').textContent = this.value">
+                    <div style="text-align: center; margin-top: 0.5rem;">
+                        <span id="progressValue" style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">${task.current_progress || 0}</span>
+                        <span style="font-size: 1.5rem; color: var(--text-muted);">%</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Note (optionnel)</label>
+                    <textarea id="progressNote" rows="3" placeholder="Qu'avez-vous accompli ?" 
+                        style="width: 100%; padding: 0.75rem; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; resize: vertical;"></textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;">
+                    <button type="button" onclick="document.getElementById('progressSlider').value = 25; document.getElementById('progressValue').textContent = '25'" 
+                        class="btn btn-sm" style="background: rgba(255,255,255,0.05);">25%</button>
+                    <button type="button" onclick="document.getElementById('progressSlider').value = 50; document.getElementById('progressValue').textContent = '50'" 
+                        class="btn btn-sm" style="background: rgba(255,255,255,0.05);">50%</button>
+                    <button type="button" onclick="document.getElementById('progressSlider').value = 75; document.getElementById('progressValue').textContent = '75'" 
+                        class="btn btn-sm" style="background: rgba(255,255,255,0.05);">75%</button>
+                    <button type="button" onclick="document.getElementById('progressSlider').value = 100; document.getElementById('progressValue').textContent = '100'" 
+                        class="btn btn-sm" style="background: rgba(255,255,255,0.05);">100%</button>
+                </div>
+
+                <button type="submit" class="btn" style="background: linear-gradient(135deg, var(--primary-color), var(--accent-color)); margin-top: 1rem;">
+                    <i class="fas fa-save"></i> Mettre à Jour
+                </button>
+            </form>
+        </div>
+    `;
+
+        ModalManager.create('Progression de la Tâche', content);
+
+        setTimeout(() => {
+            document.getElementById('progressForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const newProgress = parseInt(document.getElementById('progressSlider').value);
+                const note = document.getElementById('progressNote').value;
+
+                try {
+                    const response = await fetch('api/task_progress.php', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            task_id: task.id,
+                            progress: newProgress,
+                            note: note
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        let message = `✅ Progression mise à jour : ${newProgress}%`;
+                        if (result.xp_earned > 0) {
+                            message += ` (+${result.xp_earned} XP 🎉)`;
+                        }
+                        if (result.milestones_achieved > 0) {
+                            message += ` | ${result.milestones_achieved} jalons atteints! 🏆`;
+                        }
+
+                        ToastManager.show(message, 'success');
+                        ModalManager.close();
+
+                        // Reload page to show updated progress
+                        setTimeout(() => window.location.reload(), 1500);
+                    } else {
+                        ToastManager.show('❌ Erreur: ' + result.error, 'error');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    ToastManager.show('❌ Erreur de connexion', 'error');
+                }
+            });
+        }, 100);
+    }
+</script>
+
+<style>
+    .task-card {
+        cursor: pointer;
+    }
+
+    input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--primary-color);
+        cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--primary-color);
+        cursor: pointer;
+        border: none;
+    }
+</style>
